@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Análisis de Filtros Analógicos</title>
+    <meta name="description" content="Herramienta interactiva para diseño y análisis de filtros analógicos">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <h1>Dashboard de Análisis de Filtros Analógicos</h1>
+        <p class="subtitle">Herramienta interactiva para diseño y análisis de filtros</p>
+    </header>
+
+    <main>
+        <aside class="controls-panel">
+            <h2>Configuración de Filtro</h2>
+            
+            <!-- Presets de configuración -->
+            <div class="preset-buttons" role="group" aria-label="Configuraciones predefinidas">
+                <button type="button" class="preset-btn" data-preset="audio" title="Filtro para aplicaciones de audio (1 kHz, orden 2)">Audio</button>
+                <button type="button" class="preset-btn" data-preset="rf" title="Filtro para radiofrecuencia (10 MHz, orden 3)">RF</button>
+                <button type="button" class="preset-btn" data-preset="power" title="Filtro para electrónica de potencia (60 Hz, orden 4)">Power</button>
+            </div>
+            
+            <form id="filterForm" novalidate>
+                <!-- Tipo de Filtro -->
+                <div class="control-group">
+                    <label for="filterType">Tipo de Filtro</label>
+                    <select id="filterType" name="filterType" aria-describedby="filterTypeHelp">
+                        <option value="lowpass">Paso Bajo</option>
+                        <option value="highpass">Paso Alto</option>
+                        <option value="bandpass">Paso Banda</option>
+                        <option value="bandstop">Rechazo de Banda (Notch)</option>
+                    </select>
+                    <span id="filterTypeHelp" class="help-text sr-only">Seleccione el tipo de respuesta de frecuencia del filtro</span>
+                </div>
+
+                <!-- Frecuencia de Corte -->
+                <div class="control-group">
+                    <label for="cutoffFreq">
+                        Frecuencia de Corte (fc)
+                        <span class="freq-display" id="freqDisplay" aria-live="polite">1 kHz</span>
+                    </label>
+                    <input 
+                        type="range" 
+                        id="cutoffFreq" 
+                        name="cutoffFreq" 
+                        min="2" 
+                        max="5" 
+                        step="0.01" 
+                        value="3"
+                        aria-valuemin="100"
+                        aria-valuemax="100000"
+                        aria-valuenow="1000"
+                        aria-valuetext="1 kHz"
+                        aria-describedby="cutoffFreqHelp"
+                    >
+                    <div class="range-labels">
+                        <span>100 Hz</span>
+                        <span>100 kHz</span>
+                    </div>
+                    <span id="cutoffFreqHelp" class="help-text sr-only">Ajuste la frecuencia de corte del filtro entre 100 Hz y 100 kHz</span>
+                </div>
+
+                <!-- Orden del Filtro -->
+                <div class="control-group">
+                    <label for="filterOrder">Orden del Filtro</label>
+                    <select id="filterOrder" name="filterOrder" aria-describedby="orderHelp">
+                        <option value="1">1</option>
+                        <option value="2" selected>2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                    </select>
+                    <span id="orderHelp" class="help-text sr-only">Mayor orden resulta en mayor pendiente de atenuación</span>
+                </div>
+
+                <!-- Tipo de Aproximación -->
+                <div class="control-group">
+                    <fieldset>
+                        <legend>Tipo de Aproximación</legend>
+                        <div class="radio-group">
+                            <div class="radio-item">
+                                <input 
+                                    type="radio" 
+                                    id="butterworth" 
+                                    name="approximation" 
+                                    value="butterworth" 
+                                    checked
+                                >
+                                <label for="butterworth">Butterworth</label>
+                            </div>
+                            <div class="radio-item">
+                                <input 
+                                    type="radio" 
+                                    id="chebyshev" 
+                                    name="approximation" 
+                                    value="chebyshev"
+                                >
+                                <label for="chebyshev">Chebyshev</label>
+                            </div>
+                        </div>
+                    </fieldset>
+                </div>
+
+                <!-- Botón Exportar CSV -->
+                <div class="control-group">
+                    <button type="button" id="exportBtn" class="export-btn" aria-label="Exportar datos a archivo CSV">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M14 10v2.667A1.333 1.333 0 0112.667 14H3.333A1.333 1.333 0 012 12.667V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M4.667 6.667L8 10l3.333-3.333M8 10V2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Exportar CSV
+                    </button>
+                </div>
+            </form>
+        </aside>
+
+        <section class="charts-container">
+            <section class="chart-wrapper chart-fade">
+                <h3 id="magChartTitle">Respuesta en Frecuencia (Magnitud)</h3>
+                <div class="canvas-container">
+                    <canvas 
+                        id="magnitudeCanvas" 
+                        width="1600" 
+                        height="900"
+                        role="img"
+                        aria-labelledby="magChartTitle"
+                        aria-describedby="magChartDesc"
+                    ></canvas>
+                    <span id="magChartDesc" class="sr-only">Gráfica que muestra la atenuación del filtro en decibelios versus frecuencia en escala logarítmica</span>
+                </div>
+                <div class="axis-labels">
+                    <span class="x-axis-label">Frecuencia (Hz)</span>
+                    <span class="y-axis-label">Magnitud (dB)</span>
+                </div>
+            </section>
+
+            <section class="chart-wrapper chart-fade">
+                <h3 id="phaseChartTitle">Respuesta de Fase</h3>
+                <div class="canvas-container">
+                    <canvas 
+                        id="phaseCanvas" 
+                        width="1600" 
+                        height="900"
+                        role="img"
+                        aria-labelledby="phaseChartTitle"
+                        aria-describedby="phaseChartDesc"
+                    ></canvas>
+                    <span id="phaseChartDesc" class="sr-only">Gráfica que muestra el desplazamiento de fase del filtro en grados versus frecuencia en escala logarítmica</span>
+                </div>
+                <div class="axis-labels">
+                    <span class="x-axis-label">Frecuencia (Hz)</span>
+                    <span class="y-axis-label">Fase (grados)</span>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <footer>
+        <p>Universidad de Oriente - Facultad de Ingenierías en Telecomunicaciones, Informática y Biomédica</p>
+        <p>Asignatura: Optativa I - Aplicaciones Web | Proyecto Final - Variante 2</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
